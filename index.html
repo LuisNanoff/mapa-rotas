@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mapa de rotas aéreas</title>
-<meta name="claude:search" content="Mapa-múndi interativo de rotas aéreas diretas, no estilo de um explorador de conexões de voo. Busque um aeroporto para ver todos os destinos diretos, ou um país ou continente para ver todas as rotas entre eles e as companhias, encontre conexões com uma ou duas escalas entre duas cidades ou veja a malha de uma companhia aérea. Cada rota mostra links de compra e preço em reais colorido em verde, amarelo ou vermelho conforme o histórico. Mapa em azul-petróleo com rotas em coral.">
+<meta name="claude:search" content="Mapa-múndi interativo de rotas aéreas diretas, no estilo de um explorador de conexões de voo. Busque um aeroporto para ver todos os destinos diretos, ou um país ou continente para ver todas as rotas entre eles e as companhias, encontre conexões com uma ou duas escalas entre duas cidades ou veja a malha de uma companhia aérea. Cada rota mostra links de compra e preço em reais e em milhas, colorido em verde, amarelo ou vermelho conforme o histórico. Mapa em azul-petróleo com rotas em coral.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -88,7 +88,7 @@ footer a{color:inherit}
 <div id="rtRes"><div class="empty">Escolha origem e destino. Pode ser aeroporto (GRU), país (Brasil) ou continente (Europa).</div></div>
 </section>
 <section class="pane" id="p-al"><div class="ctl"><div class="ac" id="acAl"><input placeholder="Companhia (ex.: Azul, TAP, LA)" aria-label="Companhia aérea" autocomplete="off"></div></div><div id="alRes"><div class="empty">Escolha uma companhia para ver toda a malha de rotas dela.</div></div></section>
-<footer>Dados de rotas: <a href="https://github.com/Jonty/airline-route-data">airline-route-data</a> (atualizado em <span id="upd">—</span>). Mapa: Natural Earth. Preços: Google Flights via SerpApi.</footer>
+<footer>Dados de rotas: <a href="https://github.com/Jonty/airline-route-data">airline-route-data</a> (base de <span id="upd">—</span>, verificada automaticamente todo dia). Mapa: Natural Earth. Preços: Google Flights via SerpApi. Milhas: seats.aero.</footer>
 </aside>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
@@ -255,7 +255,7 @@ function buyHTML(path,legs){
   const names=[...new Set(legs.flatMap(l=>carriers(l).map(cname)))];
   const sites=names.filter(n=>SITE[n]).map(n=>a(SITE[n],n)).join('');
   const progs=[...new Map(names.filter(n=>MILES[n]).map(n=>[MILES[n][0],MILES[n][1]]))].map(([n,h])=>a(h,n)).join('');
-  return `<div class="buy"><div class="price" data-o="${esc(o)}" data-d="${esc(d)}"><button class="pbtn" type="button">Ver preço em R$ ${esc(o)} → ${esc(d)}</button></div><div class="sm">Comparar e comprar ${esc(o)} → ${esc(d)}${has?'':' (sem data escolhida, o Kayak usa daqui a 30 dias)'}:</div>
+  return `<div class="buy"><div class="price" data-o="${esc(o)}" data-d="${esc(d)}"><button class="pbtn" type="button">Ver preço em R$ e em milhas ${esc(o)} → ${esc(d)}</button></div><div class="sm">Comparar e comprar ${esc(o)} → ${esc(d)}${has?'':' (sem data escolhida, o Kayak usa daqui a 30 dias)'}:</div>
   ${a(`https://www.google.com/travel/flights?q=${q}&hl=pt-BR&curr=BRL`,'Google Flights','pri')}${a(`https://www.kayak.com.br/flights/${o}-${d}/${dt}`,'Kayak')}${a(`https://www.skyscanner.com.br/transporte/passagens-aereas/${o.toLowerCase()}/${d.toLowerCase()}/${has?yy+'/':''}`,'Skyscanner')}
   ${sites?`<div class="sm" style="margin-top:6px">Site da companhia:</div>${sites}`:''}
   ${progs?`<div class="sm" style="margin-top:6px">Emitir com milhas (abre o programa; a busca é feita lá):</div>${progs}`:''}</div>`;}
@@ -280,17 +280,36 @@ function priceHTML(r){
   return `<div class="big">${r.lowest!=null?badge(r.lowest,r.level):'Sem voos encontrados'}</div>
   <div class="sm">Menor preço só ida, econômica, em ${esc(new Date(r.date+'T12:00').toLocaleDateString('pt-BR'))}. ${ty}.</div>
   ${spark(r.history,r.typical?.[0],r.typical?.[1])}${r.history?.length>1?'<div class="sm">Linha: como o preço desta data mudou nos últimos dias. Faixa amarela: preço normal.</div>':''}
-  ${fl}<div class="sm" style="margin-top:6px">Fonte: Google Flights via SerpApi${r.cached?' (consulta das últimas 6 h)':''}. Milhas: Smiles, LATAM Pass e Azul Fidelidade não têm API pública; confira nos links abaixo.</div>`;}
+  ${fl}<div class="sm" style="margin-top:6px">Fonte: Google Flights via SerpApi${r.cached?' (consulta das últimas 6 h)':''}.</div>`;}
+const MILES_API='https://iboauantbswgscoekdnv.supabase.co/functions/v1/milhas';
+const PROG_URL={smiles:'https://www.smiles.com.br/',azul:'https://www.voeazul.com.br/br/pt/programa-fidelidade',flyingblue:'https://www.flyingblue.com/pt/',aeroplan:'https://www.aircanada.com/aeroplan',american:'https://www.aa.com/aadvantage',connectmiles:'https://www.copaair.com/pt-br/connectmiles/',qatar:'https://www.qatarairways.com/pt-br/Privilege-Club.html',turkish:'https://www.turkishairlines.com/pt-int/miles-and-smiles/',united:'https://www.united.com/pt/br/fly/mileageplus.html',delta:'https://pt.delta.com/br/pt/skymiles/overview',emirates:'https://www.emirates.com/br/portuguese/skywards/',lufthansa:'https://www.miles-and-more.com/',lifemiles:'https://www.lifemiles.com/',etihad:'https://www.etihadguest.com/'};
+const CAB={Y:'Econômica',W:'Premium',J:'Executiva',F:'Primeira'};
+const mi=v=>v.toLocaleString('pt-BR')+' milhas';
+const dBR=s=>new Date(s+'T12:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
+const mbadge=(v,l)=>{const x=LV[l];return `<span class="lv ${x?x[1]:'lv-none'}">${mi(v)}${x?' · '+x[0]:''}</span>`;};
+function milesHTML(r){
+  if(r.error)return `<div class="sm">Milhas: ${esc(r.error)}</div>`;
+  if(!r.programs.length)return '<div class="sm">Nenhum assento em milhas encontrado no seats.aero entre '+dBR(shiftD(r.date,-r.window))+' e '+dBR(shiftD(r.date,r.window))+'.</div>';
+  return r.programs.map(p=>{const rows=Object.keys(CAB).filter(c=>p.cabins[c]).map(c=>{const e=p.cabins[c],x=e.exact,w=e.window;
+      const main=x?`${mbadge(x.miles,e.level)} <span class="sm">nesta data</span>`:`<span class="sm">nesta data: não há</span>`;
+      const alt=w&&(!x||w.miles<x.miles)?` <span class="sm">· menor em ±${r.window} dias: ${mi(w.miles)} em ${dBR(w.date)}</span>`:'';
+      const o=x||w,info=o?` <span class="sm">· ${o.direct?'direto':'com conexão'}${o.airlines?' · '+esc(o.airlines):''}${o.seats?' · '+o.seats+' assento'+(o.seats>1?'s':''):''}</span>`:'';
+      return `<div class="fl"><span class="m"><b>${CAB[c]}</b>: ${main}${alt}${info}</span></div>`;}).join('');
+    const url=PROG_URL[p.source];
+    return `<div style="margin-top:8px"><b>${esc(p.name)}</b>${url?` <a href="${url}" target="_blank" rel="noopener" class="sm">emitir ↗</a>`:''}${rows}</div>`;}).join('')
+   +'<div class="sm" style="margin-top:6px">Fonte: seats.aero'+(r.cached?' (consulta das últimas 6 h)':'')+'. Taxas de embarque à parte. LATAM Pass e TAP Miles&Go não estão no seats.aero. A cor das milhas aparece depois de 5 consultas da mesma rota.</div>';}
+const shiftD=(d,n)=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;};
+async function getJ(url,key){if(pcache.has(key))return pcache.get(key);const r=await fetch(url);const j=await r.json();if(r.ok)pcache.set(key,j);return j;}
 async function loadPrice(el){
   const o=el.dataset.o,d=el.dataset.d,dt=$('#dt').value;
   if(!dt){el.innerHTML='<div class="sm">Escolha a data da ida (campo acima) para ver o preço.</div>';$('#dt').focus();return;}
-  const key=`${o}-${d}-${dt}`;
-  if(pcache.has(key)){el.innerHTML=priceHTML(pcache.get(key));return;}
-  el.innerHTML='<div class="sm">Buscando preços…</div>';
-  try{const r=await fetch(`${PRICE_API}?o=${o}&d=${d}&date=${dt}`);const j=await r.json();if(r.ok)pcache.set(key,j);el.innerHTML=priceHTML(j);}
-  catch(e){el.innerHTML=location.hostname.endsWith('github.io')||location.hostname==='localhost'||location.hostname==='127.0.0.1'
-    ?'<div class="sm">Não foi possível buscar o preço agora. Tente de novo em instantes.</div>'
-    :`<div class="sm">Os preços só funcionam na versão do site: <a href="${SITE_URL}" target="_blank" rel="noopener">${SITE_URL}</a></div>`;}}
+  el.innerHTML='<h3>Em dinheiro</h3><div class="pc sm">Buscando preços…</div><h3>Em milhas</h3><div class="pm sm">Buscando milhas…</div>';
+  const fail=()=>location.hostname.endsWith('github.io')||location.hostname==='localhost'||location.hostname==='127.0.0.1'
+    ?'<div class="sm">Não foi possível buscar agora. Tente de novo em instantes.</div>'
+    :`<div class="sm">Os preços só funcionam na versão do site: <a href="${SITE_URL}" target="_blank" rel="noopener">${SITE_URL}</a></div>`;
+  const q=`?o=${o}&d=${d}&date=${dt}`;
+  getJ(PRICE_API+q,'c'+q).then(j=>el.querySelector('.pc').innerHTML=priceHTML(j)).catch(()=>el.querySelector('.pc').innerHTML=fail());
+  getJ(MILES_API+q,'m'+q).then(j=>el.querySelector('.pm').innerHTML=milesHTML(j)).catch(()=>el.querySelector('.pm').innerHTML=fail());}
 
 // ---------- route finder ----------
 const CT={SA:['América do Sul','americadosul'],NA:['América do Norte, Central e Caribe','americadonorte'],EU:['Europa','europa'],AS:['Ásia e Oriente Médio','asia'],AF:['África','africa'],OC:['Oceania','oceania']};
