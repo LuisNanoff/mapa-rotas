@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mapa de rotas aéreas</title>
-<meta name="claude:search" content="Mapa-múndi interativo de rotas aéreas diretas, no estilo de um explorador de conexões de voo. Busque um aeroporto para ver todos os destinos diretos, ou um país ou continente para ver todas as rotas entre eles e as companhias, encontre conexões com uma ou duas escalas entre duas cidades ou veja a malha de uma companhia aérea. Cada rota mostra links de compra e preço em reais e em milhas, colorido em verde, amarelo ou vermelho conforme o histórico. Mapa em azul-petróleo com rotas em coral.">
+<meta name="claude:search" content="Mapa-múndi interativo de rotas aéreas diretas, no estilo de um explorador de conexões de voo. Busque um aeroporto para ver todos os destinos diretos, ou um país ou continente para ver todas as rotas entre eles e as companhias, encontre conexões com uma ou duas escalas entre duas cidades ou veja a malha de uma companhia aérea. Monta viagens só de ida, ida e volta ou com vários trechos; busca em português. Cada rota mostra links de compra e preço em reais e em milhas, colorido em verde, amarelo ou vermelho conforme o histórico. Mapa em azul-petróleo com rotas em coral.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -63,6 +63,9 @@ label.ck input{width:20px;height:20px;accent-color:var(--acc)}
 .lv{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;color:#10262c}.lv-low{background:#3ccf7a}.lv-typical{background:#ffd23f}.lv-high{background:#ff6b5b}.lv-none{background:var(--soft);color:var(--ink)}
 .big{font:700 28px/1.1 'Barlow Semi Condensed',sans-serif}.fl{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.fl .m{flex:1}
 .spark{width:100%;height:56px;display:block;margin:6px 0}
+.seg{display:flex;gap:4px;margin-bottom:10px;background:var(--soft);padding:4px;border-radius:12px}.seg button{flex:1;min-height:40px;border:0;border-radius:9px;background:none;font-weight:600;cursor:pointer;color:var(--mute)}.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
+#legs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}#legs:empty{display:none}.leg-c{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer;font-size:14px}.leg-c[aria-current=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);font-weight:700}.leg-c .x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:16px;padding:0 2px}.leg-add{border-style:dashed;color:var(--acc2);font-weight:700}
+.trip{margin:8px 0 4px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:14px}.trip a{color:var(--acc2);font-weight:700}
 .empty{color:var(--mute);padding:12px 0}
 footer{margin-top:auto;padding:12px 16px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
 footer a{color:inherit}
@@ -71,7 +74,7 @@ footer a{color:inherit}
 </style>
 </head>
 <body>
-<header><h1>Mapa de rotas aéreas</h1><div class="ac" id="acTop"><input placeholder="Buscar aeroporto ou cidade (ex.: GRU, Lisboa)" aria-label="Buscar aeroporto" autocomplete="off"></div></header>
+<header><h1>Mapa de rotas aéreas</h1><div class="ac" id="acTop"><input placeholder="Buscar aeroporto ou cidade (ex.: GRU, Atenas, Nova York)" aria-label="Buscar aeroporto" autocomplete="off"></div></header>
 <div id="app">
 <div id="mapw"><canvas id="cv" aria-label="Mapa de rotas"></canvas><div id="tip"></div><div id="load">Carregando dados de rotas…</div>
 <div class="zb"><button id="zi" aria-label="Aproximar">+</button><button id="zo" aria-label="Afastar">−</button><button id="zr" aria-label="Ver mundo todo" style="font-size:15px">⤢</button></div></div>
@@ -79,11 +82,13 @@ footer a{color:inherit}
 <nav role="tablist"><button role="tab" data-t="ap" aria-selected="true">Aeroporto</button><button role="tab" data-t="rt" aria-selected="false">Conexões</button><button role="tab" data-t="al" aria-selected="false">Companhia</button></nav>
 <section class="pane on" id="p-ap"><div class="empty">Dica: na aba Conexões dá para buscar por país e continente, como Brasil → Europa. Busque um aeroporto acima ou clique num ponto do mapa para ver todos os voos diretos que saem dele.</div></section>
 <section class="pane" id="p-rt">
+<div class="seg" role="radiogroup" aria-label="Tipo de viagem"><button type="button" data-m="one" aria-pressed="true">Só ida</button><button type="button" data-m="rt" aria-pressed="false">Ida e volta</button><button type="button" data-m="multi" aria-pressed="false">Vários trechos</button></div>
+<div id="legs"></div>
 <div class="ctl"><div class="ac" id="acFrom"><input placeholder="De: aeroporto, país ou continente (ex.: Brasil)" aria-label="Origem" autocomplete="off"></div>
 <div class="ac" id="acTo"><input placeholder="Para: aeroporto, país ou continente (ex.: Europa)" aria-label="Destino" autocomplete="off"></div>
 <div class="two"><select id="stops" aria-label="Máximo de conexões"><option value="0">Só direto</option><option value="1" selected>Até 1 conexão</option><option value="2">Até 2 conexões</option></select>
 <button class="btn" id="swap">⇅ Inverter</button></div>
-<label class="sm" for="dt">Data da ida (para ver preços e nos links de compra)</label><input type="date" id="dt">
+<label class="sm" for="dt" id="dtl">Data do voo (para ver preços e nos links de compra)</label><input type="date" id="dt">
 <label class="ck"><input type="checkbox" id="same"> Mesma companhia em todos os trechos</label></div>
 <div id="rtRes"><div class="empty">Escolha origem e destino. Pode ser aeroporto (GRU), país (Brasil) ou continente (Europa).</div></div>
 </section>
@@ -112,7 +117,11 @@ async function getJSON(url,label){
 function hav(a,b){const r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return Math.round(12742*Math.asin(Math.sqrt(x)));}
 const cname=i=>C[i]?C[i][1]:'';
 const carriers=rt=>rt.slice(3);
-const label=a=>`${a.city||a.name}`;
+
+// Nomes de cidades em português (o nome em inglês continua valendo na busca). Itens com "|" são apelidos extras.
+const PT_CITY={'London':'Londres','New York':'Nova York|Nova Iorque','Istanbul':'Istambul','Milan':'Milão','Beijing':'Pequim','Brussels':'Bruxelas','Shanghai':'Xangai','Dubai':'Dubai','Moscow':'Moscou','Frankfurt':'Frankfurt','Rome':'Roma','Amsterdam':'Amsterdã','Madrid':'Madri','Bangkok':'Bangcoc','Dusseldorf':'Düsseldorf','Munich':'Munique','Guangzhou':'Cantão|Guangzhou','Tokyo':'Tóquio','Zurich':'Zurique','Toronto':'Toronto','Vienna':'Viena','Dublin':'Dublin','Copenhagen':'Copenhague','Los Angeles':'Los Angeles','Doha':'Doha','Stockholm':'Estocolmo','Montreal':'Montreal','Athens':'Atenas','Seoul':'Seul','Mumbai':'Mumbai|Bombaim','Prague':'Praga','Edinburgh':'Edimburgo','Jeddah':'Jidá|Jeddah','Berlin':'Berlim','Palma de Mallorca':'Palma de Maiorca|Maiorca','Delhi':'Nova Délhi|Délhi','Singapore':'Singapura','Malaga':'Málaga','Budapest':'Budapeste','Sao Paulo':'São Paulo','Tenerife':'Tenerife','Abu Dhabi':'Abu Dhabi','Kuala Lumpur':'Kuala Lumpur','Antalya':'Antália','Warsaw':'Varsóvia','Lisbon':'Lisboa','Mexico City':'Cidade do México','Geneva':'Genebra','Venice':'Veneza','Hong Kong':'Hong Kong','Las Palmas':'Las Palmas|Gran Canária','Bucharest':'Bucareste','Naples':'Nápoles','Philadelphia':'Filadélfia','Porto':'Porto','Helsinki':'Helsinque','Cairo':'Cairo','Krakow':'Cracóvia','Buenos Aires':'Buenos Aires','Addis Ababa':'Adis Abeba','Lyon':'Lyon|Lião','Marseille':'Marselha','Nice':'Nice','Hamburg':'Hamburgo','Heraklion':'Heraklion|Creta','Riyadh':'Riad','Cologne':'Colônia','Cancun':'Cancún','Luxembourg':'Luxemburgo','Taipei':'Taipé','Marrakech':'Marraquexe|Marrakech','Belgrade':'Belgrado','Valencia':'Valência','Basel, Switzerland/Mulhouse':'Basileia','Casablanca':'Casablanca','Tel Aviv-Yafo':'Tel Aviv','Saint Petersburg':'São Petersburgo','Washington':'Washington','Dulles':'Washington Dulles|Washington','Bogota':'Bogotá','Jakarta':'Jacarta','Tashkent':'Tashkent','Amman':'Amã','Bologna':'Bolonha','Sydney':'Sydney','Panama City':'Cidade do Panamá|Panamá','Sevilla':'Sevilha','Kerkyra':'Corfu','Kuwait':'Kuwait','Rhodes':'Rodes','Thessaloniki':'Salónica|Tessalônica','Algiers':'Argel','Osaka':'Osaka','Izmir':'Esmirna','Reykjavik':'Reykjavík|Islândia','Ho Chi Minh City':'Ho Chi Minh|Saigon','Sofia':'Sófia','Hanoi':'Hanói','Ankara':'Ancara','Manila':'Manila','Bordeaux':'Bordéus','Yerevan':'Erevan','Larnaca':'Lárnaca|Chipre','Pisa':'Pisa','Belfast':'Belfast','Muscat':'Mascate','Nairobi':'Nairóbi','Punta Cana':'Punta Cana','Toulouse':'Toulouse','Johannesburg':'Joanesburgo','Baku':'Baku','Dubrovnik':'Dubrovnik','Phuket':'Phuket','Madinah':'Medina','Melbourne':'Melbourne','Tehran':'Teerã','Belo Horizonte':'Belo Horizonte','Turin':'Turim','Tbilisi':'Tbilisi','Kolkata':'Calcutá','Denpasar':'Bali|Denpasar','Funchal':'Funchal|Madeira','Male':'Malé|Maldivas','Rio De Janeiro':'Rio de Janeiro','Lima':'Lima','Santiago':'Santiago','Campinas':'Campinas','Nuremberg':'Nuremberg','Tunis':'Túnis','Auckland':'Auckland','Vilnius':'Vílnius','Medellin':'Medellín','Honolulu':'Honolulu|Havaí','Beirut':'Beirute','Santo Domingo':'Santo Domingo','Bahrain':'Bahrein','New Orleans':'Nova Orleans','Salzburg':'Salzburgo','Rotterdam':'Roterdã','Tallinn':'Tallinn','Colombo':'Colombo','Thira':'Santorini|Thira','Florence':'Florença','Brasilia':'Brasília','Dar Es Salaam':'Dar es Salaam','Cape Town':'Cidade do Cabo','Mykonos':'Míconos|Mykonos','Recife':'Recife','Alexandria':'Alexandria','Quebec':'Quebec','Havana':'Havana','Montevideo':'Montevidéu','Asuncion':'Assunção','Quito':'Quito','Caracas':'Caracas','La Paz':'La Paz','Cusco':'Cusco|Cuzco','Mendoza':'Mendoza','Bariloche':'Bariloche','Punta del Este':'Punta del Este','Florianopolis':'Florianópolis','Fortaleza':'Fortaleza','Salvador':'Salvador','Belem':'Belém','Manaus':'Manaus','Curitiba':'Curitiba','Porto Alegre':'Porto Alegre','Natal':'Natal','Maceio':'Maceió','Joao Pessoa':'João Pessoa','Goiania':'Goiânia','Vitoria':'Vitória','Cuiaba':'Cuiabá','Sao Luis':'São Luís','Teresina':'Teresina','Aracaju':'Aracaju','Foz Do Iguacu':'Foz do Iguaçu','Porto Seguro':'Porto Seguro','Navegantes':'Navegantes','Uberlandia':'Uberlândia','Ribeirao Preto':'Ribeirão Preto','Londrina':'Londrina','Campo Grande':'Campo Grande','Porto Velho':'Porto Velho','Macapa':'Macapá','Palmas':'Palmas','Fernando De Noronha':'Fernando de Noronha','Zakinthos':'Zante|Zakynthos','Chania':'Chania|Creta','Kos':'Kos','Tangier':'Tânger','Rabat':'Rabat','Fez':'Fez','Lanzarote':'Lanzarote','Ibiza':'Ibiza','Menorca':'Menorca|Minorca','Bilbao':'Bilbau|Bilbao','Santiago De Compostela':'Santiago de Compostela','Hanover':'Hanôver','Stuttgart':'Stuttgart','Gothenburg':'Gotemburgo','Bergen':'Bergen','Oslo':'Oslo','Riga':'Riga','Minsk':'Minsk','Kyiv':'Kiev|Kyiv','Kiev':'Kiev','Zagreb':'Zagreb','Split':'Split','Bratislava':'Bratislava','Ljubljana':'Liubliana','Sarajevo':'Sarajevo','Skopje':'Escópia','Tirana':'Tirana','Podgorica':'Podgorica','Valletta':'Malta','Malta':'Malta|Valeta','Catania':'Catânia|Sicília','Palermo':'Palermo|Sicília','Olbia':'Olbia|Sardenha','Cagliari':'Cagliari|Sardenha','Bari':'Bari','Verona':'Verona','Lamezia-Terme':'Lamezia Terme|Calábria','Cork':'Cork','Glasgow':'Glasgow','Manchester':'Manchester','Liverpool':'Liverpool','Bristol':'Bristol','Birmingham':'Birmingham','Strasbourg':'Estrasburgo','Lille':'Lille','Nantes':'Nantes','Montpellier':'Montpellier','Bastia':'Bastia|Córsega','Ajaccio':'Ajaccio|Córsega','Seville':'Sevilha','Faro':'Faro|Algarve','Ponta Delgada':'Ponta Delgada|Açores','Praia':'Praia|Cabo Verde','Sal':'Ilha do Sal|Cabo Verde','Luanda':'Luanda','Maputo':'Maputo','Lagos':'Lagos','Accra':'Acra','Dakar':'Dacar','Kigali':'Kigali','Zanzibar':'Zanzibar','Mauritius':'Maurício','Victoria':'Seychelles','Jerusalem':'Jerusalém','Kathmandu':'Katmandu','Dhaka':'Daca','Islamabad':'Islamabade','Karachi':'Karachi','Lahore':'Lahore','Colombo':'Colombo','Bengaluru':'Bangalore|Bengaluru','Chennai':'Chennai|Madras','Goa':'Goa','Hyderabad':'Hyderabad','Phnom Penh':'Phnom Penh|Camboja','Yangon':'Rangum|Yangon','Siem Reap':'Siem Reap|Angkor','Macau':'Macau','Busan':'Busan','Sapporo':'Sapporo','Nagoya':'Nagoia','Fukuoka':'Fukuoka','Okinawa':'Okinawa','Kaohsiung':'Kaohsiung','Cebu City':'Cebu','Perth':'Perth','Brisbane':'Brisbane','Papeete':'Papeete|Taiti','Nassau':'Nassau|Bahamas','San Juan':'San Juan|Porto Rico','Montego Bay':'Montego Bay|Jamaica','Aruba':'Aruba','Curacao':'Curaçao','Orlando':'Orlando|Disney','Miami':'Miami','Fort Lauderdale':'Fort Lauderdale','Las Vegas':'Las Vegas','San Francisco':'São Francisco','Boston':'Boston','Chicago':'Chicago','Dallas':'Dallas','Houston':'Houston','Atlanta':'Atlanta','Denver':'Denver','Seattle':'Seattle','Vancouver':'Vancouver','Calgary':'Calgary','Ottawa':'Ottawa','Anchorage':'Anchorage|Alasca','San Diego':'San Diego','Phoenix':'Phoenix','Detroit':'Detroit','Minneapolis':'Minneapolis','Charlotte':'Charlotte','Tampa':'Tampa','Nashville':'Nashville','Austin':'Austin','Salt Lake City':'Salt Lake City','Saint Louis':'Saint Louis','Guadalajara':'Guadalajara','Monterrey':'Monterrey','Puerto Vallarta':'Puerto Vallarta','San Jose Cabo':'Los Cabos','Tijuana':'Tijuana','San Jose':'San José','Belize City':'Belize','Guatemala City':'Cidade da Guatemala','Kingston':'Kingston','Port Of Spain':'Port of Spain|Trinidad','Georgetown':'Georgetown|Guiana','Paramaribo':'Paramaribo|Suriname','Cayenne':'Caiena','Asuncion':'Assunção','Santa Cruz':'Santa Cruz de la Sierra','Cordoba':'Córdoba','Rosario':'Rosário','Ushuaia':'Ushuaia','El Calafate':'El Calafate','Iguazu':'Puerto Iguazú','Cartagena':'Cartagena','Cali':'Cáli','Guayaquil':'Guayaquil','Galapagos':'Galápagos','Easter Island':'Ilha de Páscoa','Punta Arenas':'Punta Arenas','Calama':'Calama|Atacama','Arequipa':'Arequipa','Jeju':'Jeju','Ulaanbaatar':'Ulan Bator','Almaty':'Almaty','Astana':'Astana','Baghdad':'Bagdá','Damascus':'Damasco','Sharm el Sheikh':'Sharm el-Sheikh','Hurghada':'Hurghada','Luxor':'Luxor','Agadir':'Agadir','Tromso':'Tromsø','Rovaniemi':'Rovaniemi|Lapônia','Krasnojarsk':'Krasnoiarsk','Vladivostok':'Vladivostok','Novosibirsk':'Novosibirsk','Yekaterinburg':'Ecaterimburgo','Kazan':'Kazan','Adler/Sochi':'Sochi','Guilin':'Guilin','Xian':"Xi'an",'Hangzhou':'Hangzhou','Chengdu':'Chengdu','Chongqing':'Chongqing','Shenzhen':'Shenzhen','Lijiang':'Lijiang','Sanya':'Sanya|Hainan','Haikou':'Haikou|Hainan'};
+const ptCity=c=>(PT_CITY[c]||'').split('|')[0]||c;
+const label=a=>`${a.cpt||a.city||a.name}`;
 
 // ---------- map ----------
 function setup(){
@@ -191,7 +200,7 @@ function makeAC(el,search,render,pick){
   return {set:v=>inp.value=v};
 }
 function searchAp(q){q=norm(q.trim());if(!q)return[];const out=[];
-  for(const a of A){let s=0;if(a.iata.toLowerCase()===q)s=1000;else if(a.icao.toLowerCase()===q)s=900;else if(a.nc.startsWith(q))s=500;else if(a.nn.includes(q)||a.nc.includes(q))s=200;else if(a.nk.includes(q))s=80;
+  for(const a of A){let s=0;if(a.iata.toLowerCase()===q)s=1000;else if(a.icao.toLowerCase()===q)s=900;else if(a.nc.startsWith(q))s=520;else if((' '+a.nc).includes(' '+q))s=500;else if(a.nn.includes(q)||a.nc.includes(q))s=200;else if((' '+a.nk).includes(' '+q))s=120;else if(a.nk.includes(q))s=80;
     if(s)out.push([s+Math.min(a.n,300)/2,a.i]);}
   return out.sort((x,y)=>y[0]-x[0]).slice(0,9).map(x=>x[1]);}
 const rAp=i=>{const a=A[i];return `<span class="code">${esc(a.iata)}</span><span><b>${esc(label(a))}</b> <span class="sm">${esc(a.name)} · ${esc(a.country)}</span></span>`;};
@@ -329,15 +338,48 @@ const rPl=p=>p.t==='a'?rAp(p.v):`<span class="code">${esc(p.t==='c'?p.code:'◎'
 const acFrom=makeAC($('#acFrom'),searchPlace,rPl,p=>setFrom(p));
 const acTo=makeAC($('#acTo'),searchPlace,rPl,p=>setTo(p));
 const rt={from:null,to:null,res:[],view:[],pick:-1,cf:-1};
-function setFrom(p){rt.from=p;acFrom.set(p.name);rt.cf=-1;runRoute();}
-function setTo(p){rt.to=p;acTo.set(p.name);rt.cf=-1;runRoute();}
-$('#swap').onclick=()=>{[rt.from,rt.to]=[rt.to,rt.from];acFrom.set(rt.from?rt.from.name:'');acTo.set(rt.to?rt.to.name:'');runRoute();};
-$('#stops').onchange=()=>runRoute();$('#dt').onchange=()=>{if(rt.res.length){const k=rt.pick;showRoute(false);if(k>=0){rt.pick=k;const el=document.querySelector(`#itins [data-k="${k}"]`);if(el)el.setAttribute('aria-selected',true);}}};$('#same').onchange=()=>runRoute();
+function setFrom(p){rt.from=p;acFrom.set(p.name);rt.cf=-1;trip.legs[trip.cur].pick=null;trip.legs[trip.cur].manualFrom=true;saveLeg();renderLegs();runRoute();}
+function setTo(p){rt.to=p;acTo.set(p.name);rt.cf=-1;trip.legs[trip.cur].pick=null;saveLeg();renderLegs();runRoute();}
+$('#swap').onclick=()=>{[rt.from,rt.to]=[rt.to,rt.from];acFrom.set(rt.from?rt.from.name:'');acTo.set(rt.to?rt.to.name:'');trip.legs[trip.cur].pick=null;saveLeg();renderLegs();runRoute();};
+$('#stops').onchange=()=>runRoute();$('#dt').onchange=()=>{saveLeg();renderLegs();if(rt.res.length&&rt.from&&rt.to){const k=rt.pick;showRoute(false);if(k>=0){rt.pick=k;const el=document.querySelector(`#itins [data-k="${k}"]`);if(el)el.setAttribute('aria-selected',true);}}};$('#same').onchange=()=>runRoute();
+
+// ---------- viagem: só ida, ida e volta, vários trechos ----------
+const trip={mode:'one',legs:[{from:null,to:null,date:'',pick:null}],cur:0};
+const legName=p=>p?(p.t==='a'?A[p.v].iata:p.name):'?';
+function saveLeg(){const L=trip.legs[trip.cur];L.from=rt.from;L.to=rt.to;L.date=$('#dt').value;
+  if(trip.mode==='rt'&&trip.cur===0){const R2=trip.legs[1];R2.from=L.to;R2.to=L.from;}
+  const N=trip.legs[trip.cur+1];if(trip.mode==='multi'&&N&&!N.manualFrom&&L.to)N.from=L.to;}
+function loadLeg(i,save=true){if(save)saveLeg();trip.cur=i;const L=trip.legs[i];rt.from=L.from;rt.to=L.to;acFrom.set(L.from?L.from.name:'');acTo.set(L.to?L.to.name:'');
+  $('#dt').value=L.date||'';rt.cf=-1;renderLegs();runRoute();}
+function setMode(m){saveLeg();trip.mode=m;const L0=trip.legs[0];
+  if(m==='one')trip.legs=[L0];
+  else if(m==='rt')trip.legs=[L0,{from:L0.to,to:L0.from,date:trip.legs[1]?.date||'',pick:null}];
+  else if(trip.legs.length<2)trip.legs.push({from:L0.to,to:null,date:'',pick:null});
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+  loadLeg(0,false);}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+function tripLinks(){
+  const segs=trip.legs.map(L=>{const p=L.pick;const o=p?p[0]:(L.from&&L.from.t==='a'?A[L.from.v].iata:null),d=p?p[p.length-1]:(L.to&&L.to.t==='a'?A[L.to.v].iata:null);return o&&d&&L.date?{o,d,date:L.date}:null;});
+  if(segs.some(x=>!x))return '<div class="sm">Para os links da viagem completa, escolha a data de cada trecho e, quando o trecho for um país ou continente, clique na rota que você quer.</div>';
+  const kay='https://www.kayak.com.br/flights/'+segs.map(x=>`${x.o}-${x.d}/${x.date}`).join('/');
+  const q=encodeURIComponent((trip.mode==='rt'?'Voos ida e volta ':'Voos ')+segs.map(x=>`${x.o} para ${x.d} em ${x.date}`).join(', '));
+  return `<div>Comprar a viagem completa (${segs.map(x=>esc(x.o+'→'+x.d)).join(', ')}): <a href="https://www.google.com/travel/flights?q=${q}&hl=pt-BR&curr=BRL" target="_blank" rel="noopener">Google Flights ↗</a> · <a href="${esc(kay)}" target="_blank" rel="noopener">Kayak ↗</a></div>`;}
+function renderLegs(){
+  const box=$('#legs');$('#dtl').textContent=trip.mode==='one'?'Data do voo (para ver preços e nos links de compra)':`Data do trecho ${trip.cur+1}`;
+  if(trip.mode==='one'){box.innerHTML='';const t=document.querySelector('.trip');if(t)t.remove();return;}
+  box.innerHTML=trip.legs.map((L,i)=>`<span class="leg-c" role="button" tabindex="0" data-l="${i}" aria-current="${i===trip.cur}">${i+1} · ${esc(legName(L.from))} → ${esc(legName(L.to))}${L.date?' · '+dBR(L.date):''}${L.pick?' ✓':''}${trip.mode==='multi'&&trip.legs.length>2?`<button class="x" data-x="${i}" aria-label="Remover trecho ${i+1}">×</button>`:''}</span>`).join('')
+    +(trip.mode==='multi'&&trip.legs.length<6?'<span class="leg-c leg-add" role="button" tabindex="0" data-add="1">+ Adicionar trecho</span>':'');
+  let t=document.querySelector('.trip');if(!t){t=document.createElement('div');t.className='trip';box.after(t);}t.innerHTML=tripLinks();}
+$('#legs').addEventListener('click',e=>{const x=e.target.closest('[data-x]');if(x){saveLeg();trip.legs.splice(+x.dataset.x,1);trip.cur=Math.min(trip.cur,trip.legs.length-1);const L=trip.legs[trip.cur];rt.from=L.from;rt.to=L.to;acFrom.set(L.from?L.from.name:'');acTo.set(L.to?L.to.name:'');$('#dt').value=L.date||'';renderLegs();runRoute();return;}
+  if(e.target.closest('[data-add]')){saveLeg();const last=trip.legs[trip.legs.length-1];trip.legs.push({from:last.to,to:null,date:'',pick:null});loadLeg(trip.legs.length-1);return;}
+  const c=e.target.closest('[data-l]');if(c&&+c.dataset.l!==trip.cur)loadLeg(+c.dataset.l);});
+$('#legs').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.target.click();}});
+
 const hk=p=>p.t==='a'?A[p.v].iata.toLowerCase():p.t==='c'?p.v.toLowerCase():CT[p.v][1];
 function runRoute(fly=true){
   if(mode!=='rt')tab('rt');
   const f=rt.from,to=rt.to;
-  if(!f||!to){pairs=[];hiPairs=[];focus=[...(f?f.ids:[]),...(to?to.ids:[])];cur=f&&f.t==='a'?f.v:null;rebuild();if(focus.length&&fly)fit(focus);
+  if(!f||!to){rt.res=[];rt.view=[];pairs=[];hiPairs=[];focus=[...(f?f.ids:[]),...(to?to.ids:[])];cur=f&&f.t==='a'?f.v:null;rebuild();if(focus.length&&fly)fit(focus);
     $('#rtRes').innerHTML='<div class="empty">Escolha origem e destino. Pode ser aeroporto (GRU), país (Brasil) ou continente (Europa).</div>';return;}
   setHash(hk(f)+'-'+hk(to));
   const F=new Set(f.ids),T=new Set(to.ids),single=f.t==='a'&&to.t==='a';
@@ -385,7 +427,7 @@ function showRoute(fly){
   box.onmouseover=e=>{const d=e.target.closest('[data-k]');if(!d)return;hiPairs=legsOf(rt.view[+d.dataset.k]);hiArc=arcPath(hiPairs);draw();};
   box.onmouseleave=()=>{const p=rt.view[rt.pick];hiPairs=p?legsOf(p):[];hiArc=hiPairs.length?arcPath(hiPairs):null;draw();};
   box.onclick=e=>{if(e.target.closest('a'))return;const pb=e.target.closest('.pbtn');if(pb){loadPrice(pb.parentNode);return;}if(e.target.closest('.buy'))return;const d=e.target.closest('[data-k]');if(!d)return;rt.pick=+d.dataset.k;box.querySelectorAll('[data-k]').forEach(x=>x.setAttribute('aria-selected',x===d));
-    const p=rt.view[rt.pick];hiPairs=legsOf(p);hiArc=arcPath(hiPairs);draw();fit(p.path);};
+    const p=rt.view[rt.pick];hiPairs=legsOf(p);hiArc=arcPath(hiPairs);draw();fit(p.path);trip.legs[trip.cur].pick=p.path.map(x=>A[x].iata);renderLegs();};
 }
 
 // ---------- airline ----------
@@ -409,7 +451,7 @@ async function boot(){
     $('#upd').textContent=new Date(D.u+'T12:00').toLocaleDateString('pt-BR');
     C=D.c;R=D.r;
     const dn=new Intl.DisplayNames(['pt-BR'],{type:'region'}),pt=(cc,en)=>{try{return cc&&dn.of(cc)||en;}catch(e){return en;}};
-    A=D.a.map(([iata,name,city,countryEn,cc,lat,lon,icao,ct],i)=>{const country=pt(cc,countryEn);return {i,iata,name,city,country,countryEn,cc,lat,lon,icao,ct,n:R[i].length,nc:norm(city),nn:norm(name),nk:norm(`${iata} ${city} ${name} ${country} ${countryEn}`)};});
+    A=D.a.map(([iata,name,city,countryEn,cc,lat,lon,icao,ct],i)=>{const country=pt(cc,countryEn),al=PT_CITY[city]||'',cpt=ptCity(city);return {i,iata,name,city,cpt,country,countryEn,cc,lat,lon,icao,ct,n:R[i].length,nc:norm(cpt+' '+city+' '+al.replace(/\|/g,' ')),nn:norm(name),nk:norm(`${iata} ${cpt} ${al.replace(/\|/g,' ')} ${city} ${name} ${country} ${countryEn}`)};});
     PL=[...[...new Set(A.map(a=>a.cc).filter(Boolean))].map(plCo),...Object.keys(CT).map(plCt)];
     adj=R.map(rs=>new Map(rs.map(r=>[r[0],r])));
     const cnt=new Array(C.length).fill(0);for(const rs of R)for(const r of rs)for(const c of carriers(r))cnt[c]++;
